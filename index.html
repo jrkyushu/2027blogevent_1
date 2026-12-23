@@ -189,7 +189,7 @@ button{font:inherit;cursor:pointer}
     <p>아래 카드를 저장해서 블로그 댓글에 올리면 응모됩니다.</p>
   </div>
   <img id="cardImg" alt="">
-  <p class="hint" id="saveHint">저장 버튼이 동작하지 않으면 카드 이미지를 길게 눌러 저장하세요.</p>
+  <p class="hint" id="saveHint">저장 버튼이 동작하지 않으면 카드 이미지를 길게 눌러 "이미지 저장"을 선택하세요.</p>
   <div class="stack">
     <button type="button" class="btn" id="saveBtn">운세 카드 이미지 저장</button>
     <button type="button" class="btn ghost" id="homeBtn">처음 화면으로</button>
@@ -483,10 +483,11 @@ async function makeCard(r){
   });
   x.textAlign = 'center';
   x.fillStyle = '#6a7090'; x.font = `500 22px ${B}`; x.fillText(`${r.date} 발권 · 재미로 보는 신년 운세입니다`, W/2, 1112);
+  cardBlob = await new Promise(res => c.toBlob(res, 'image/png'));
   return c.toDataURL('image/png');
 }
 
-let cardUrl = '';
+let cardUrl = '', cardBlob = null;
 async function showResult(r){
   const t = byId(r.train), g = GRADES[r.grade];
   show('s-result');
@@ -494,10 +495,24 @@ async function showResult(r){
   $('cardImg').src = cardUrl;
   $('cardImg').alt = `${t.name} 운세 카드. ${g.ko}. ${t.theme}. ${t.lines[r.grade]} 럭키 역 ${r.station}역, 럭키 푸드 ${r.item}, 여행하기 좋은 달 ${r.month}월.`;
 }
-function saveCard(){
+async function saveCard(){
   if(!cardUrl) return;
-  try{ const a = document.createElement('a'); a.href = cardUrl; a.download = 'jr-kyushu-omikuji-2027.png'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
-  $('saveHint').textContent = '저장되지 않았다면 카드 이미지를 길게 눌러(PC는 오른쪽 클릭) 저장하세요.';
+  const name = 'jr-kyushu-omikuji-2027.png';
+  const isPhone = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+  // 1) 휴대폰: 공유 창을 열어 '이미지 저장'을 고르게 합니다. 앱 안 브라우저는 파일 내려받기를 막는 경우가 많습니다.
+  if(isPhone && cardBlob && navigator.canShare){
+    try{
+      const file = new File([cardBlob], name, {type:'image/png'});
+      if(navigator.canShare({files:[file]})){ await navigator.share({files:[file]}); return; }
+    }catch(e){ if(e && e.name === 'AbortError') return; }
+  }
+  // 2) 그 밖: 파일로 내려받습니다.
+  try{
+    const href = cardBlob ? URL.createObjectURL(cardBlob) : cardUrl;
+    const a = document.createElement('a'); a.href = href; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    if(cardBlob) setTimeout(() => URL.revokeObjectURL(href), 10000);
+  }catch(e){}
+  $('saveHint').textContent = isPhone ? '저장되지 않았다면 위 카드 이미지를 길게 눌러 "이미지 저장"을 선택하세요.' : '저장되지 않았다면 카드 이미지를 오른쪽 클릭해서 저장하세요.';
 }
 
 // ---- 이벤트 연결 ----
