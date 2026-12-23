@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2027 신년 운세 열차</title>
+<meta name="claude:search" content="JR 큐슈 열차를 골라 출발시키고, 목적지에 도착하면 오미쿠지를 뽑아 올해의 운세 카드를 받는 신년 이벤트 페이지의 프로토타입입니다. 열차 다섯 종 가운데 하나를 골라 새해 첫 여행을 떠나고, 도착해서 역장이 내민 오미쿠지 통을 흔들면 승차권 모양의 결과 이미지가 나옵니다. 새벽 하늘 배경에 주홍색과 금색을 쓴 모바일 화면이며, 달리는 동안 노선마다 다른 차창 풍경이 지나갑니다. 열차 그림과 운세 문구는 임시입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* 설계: 새해 첫 일출의 남색 하늘 위에 종이 승차권이 놓인 한 화면짜리 모바일 흐름 (단일 테마) */
+:root{
+  --night:#16203f; --night-2:#24325c; --paper:#fbf6ea; --ink:#1b2440;
+  --shu:#d5402b; --gold:#c9a24a; --mist:#a9b3d1;
+  --display:"Black Han Sans","IBM Plex Sans KR","Apple SD Gothic Neo",sans-serif;
+  --body:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--night);color:var(--paper);font-family:var(--body);font-size:16px;line-height:1.55;word-break:keep-all}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.wrap{max-width:460px;margin:0 auto;padding:14px 16px 32px}
+.screen{display:none}
+.screen.on{display:block}
+.proto{font-size:12px;color:var(--mist);border:1px dashed #4a5a8c;border-radius:8px;padding:5px 10px;margin:0 0 12px}
+.proto button{background:none;border:0;color:var(--gold);text-decoration:underline;padding:0;font-size:12px}
+.btn{display:block;width:100%;border:0;border-radius:12px;padding:15px 16px;font-weight:600;font-size:17px;background:var(--shu);color:#fff}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:transparent;color:var(--paper);border:1px solid #4a5a8c;font-weight:500;font-size:15px}
+.btn[disabled]{opacity:.45;cursor:default}
+.stack{display:flex;flex-direction:column;gap:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<p class="proto">프로토타입입니다. 열차 그림, 경유역, 운세 문구는 모두 임시입니다. 지금은 테스트를 위해 하루 1회 제한을 꺼 두었습니다. <button type="button" id="resetBtn" hidden>테스트용: 오늘 기록 지우기</button></p>
+
+<!-- 1. 열차 선택 -->
+<style>
+.head{position:relative;overflow:hidden;margin:0 0 12px;padding:16px 16px 14px;border-radius:16px;background:var(--night-2)}
+.head > *{position:relative}
+.head .deco{position:absolute;pointer-events:none}
+.head .confetti{inset:0;width:100%;height:100%;opacity:.9}
+.head .host{right:14px;bottom:12px;width:72px;height:auto}
+.head .eyebrow{display:inline-block;font-size:12px;font-weight:600;color:var(--night);background:#f6b24e;border:0;border-radius:999px;padding:2px 10px;margin:0}
+.head h1{font-family:var(--display);font-weight:400;font-size:38px;line-height:1.1;letter-spacing:-.01em;margin:10px 0 8px;color:#fff}
+.head h1 span{display:block;font-size:22px;letter-spacing:.04em;color:#f6b24e;margin-bottom:2px}
+.head .lead{margin:0;font-size:14px;color:#ebe7f3;max-width:calc(100% - 84px)}
+.steps{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 0;padding:0;max-width:calc(100% - 84px);counter-reset:s;font-size:12px;color:var(--paper)}
+.steps li{counter-increment:s;display:flex;align-items:center;gap:5px;background:rgba(22,32,63,.6);border-radius:999px;padding:3px 10px 3px 4px}
+.steps li::before{content:counter(s);width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#f6b24e;color:var(--night);font-weight:600;font-size:11px}
+.again{display:none;background:var(--night-2);border:1px solid var(--gold);border-radius:12px;padding:14px;margin:0 0 16px}
+.again.on{display:block}
+.again p{margin:0 0 10px;font-size:15px}
+.trains{display:flex;flex-direction:column;gap:8px;list-style:none;margin:0;padding:0}
+.ticket{width:100%;text-align:left;border:0;border-radius:12px;background:var(--paper);color:var(--ink);padding:8px 16px;display:grid;grid-template-columns:1fr 100px;gap:8px;align-items:center;position:relative}
+.ticket::before,.ticket::after{content:"";position:absolute;top:50%;width:14px;height:14px;border-radius:50%;background:var(--night);transform:translateY(-50%)}
+.ticket::before{left:-7px}.ticket::after{right:-7px}
+.ticket .t-name{font-weight:600;font-size:17px;line-height:1.3}
+.ticket .t-route{font-size:13px;color:#5a6282}
+.ticket .t-theme{display:inline-block;margin-left:6px;font-size:12px;font-weight:600;color:var(--shu);border:1px solid var(--shu);border-radius:999px;padding:1px 9px}
+.ticket svg{width:100px;height:auto;display:block}
+.ticket[disabled]{opacity:.5;cursor:default}
+</style>
+<section class="screen on" id="s-select">
+  <header class="head">
+    <svg class="deco confetti" viewBox="0 0 400 180" preserveAspectRatio="xMaxYMin slice" aria-hidden="true"><circle cx='288' cy='25' r='3' fill='#f6b24e'/><rect x='245' y='100' width='9' height='4' rx='1' fill='#d5402b' transform='rotate(24 245 100)'/><rect x='294' y='14' width='9' height='4' rx='1' fill='#fbf6ea' transform='rotate(129 294 14)'/><circle cx='271' cy='18' r='3' fill='#7fb6e6'/><rect x='249' y='18' width='9' height='4' rx='1' fill='#f2a0a0' transform='rotate(108 249 18)'/><rect x='247' y='71' width='9' height='4' rx='1' fill='#f6b24e' transform='rotate(57 247 71)'/><circle cx='335' cy='73' r='3' fill='#d5402b'/><rect x='327' y='52' width='9' height='4' rx='1' fill='#fbf6ea' transform='rotate(56 327 52)'/><rect x='245' y='104' width='9' height='4' rx='1' fill='#7fb6e6' transform='rotate(74 245 104)'/><circle cx='303' cy='69' r='3' fill='#f2a0a0'/><rect x='286' y='99' width='9' height='4' rx='1' fill='#f6b24e' transform='rotate(46 286 99)'/><rect x='254' y='72' width='9' height='4' rx='1' fill='#d5402b' transform='rotate(48 254 72)'/><circle cx='295' cy='69' r='3' fill='#fbf6ea'/><rect x='325' y='77' width='9' height='4' rx='1' fill='#7fb6e6' transform='rotate(127 325 77)'/><rect x='343' y='56' width='9' height='4' rx='1' fill='#f2a0a0' transform='rotate(80 343 56)'/><circle cx='310' cy='111' r='3' fill='#f6b24e'/><rect x='284' y='97' width='9' height='4' rx='1' fill='#d5402b' transform='rotate(62 284 97)'/><rect x='251' y='42' width='9' height='4' rx='1' fill='#fbf6ea' transform='rotate(126 251 42)'/><circle cx='373' cy='90' r='3' fill='#7fb6e6'/><rect x='332' y='16' width='9' height='4' rx='1' fill='#f2a0a0' transform='rotate(131 332 16)'/><rect x='302' y='93' width='9' height='4' rx='1' fill='#f6b24e' transform='rotate(38 302 93)'/><circle cx='382' cy='55' r='3' fill='#d5402b'/><rect x='30' y='8' width='8' height='4' rx='1' fill='#f6b24e' transform='rotate(25 30 8)'/><rect x='96' y='5' width='8' height='4' rx='1' fill='#7fb6e6' transform='rotate(25 96 5)'/><rect x='160' y='9' width='8' height='4' rx='1' fill='#d5402b' transform='rotate(25 160 9)'/><rect x='212' y='6' width='8' height='4' rx='1' fill='#fbf6ea' transform='rotate(25 212 6)'/></svg>
+    <svg class="deco host" viewBox="0 0 70 92" aria-hidden="true">
+      <rect x="26" y="82" width="6" height="9" rx="2" fill="#d9b49a"/><rect x="38" y="82" width="6" height="9" rx="2" fill="#d9b49a"/>
+      <ellipse cx="35" cy="62" rx="22" ry="22" fill="#fffaf0"/>
+      <circle cx="16" cy="52" r="9" fill="#fffaf0"/><circle cx="54" cy="52" r="9" fill="#fffaf0"/>
+      <circle cx="18" cy="72" r="9" fill="#fffaf0"/><circle cx="52" cy="72" r="9" fill="#fffaf0"/>
+      <ellipse cx="18" cy="38" rx="6" ry="3.5" fill="#f5d8c3"/><ellipse cx="52" cy="38" rx="6" ry="3.5" fill="#f5d8c3"/>
+      <ellipse cx="35" cy="38" rx="14" ry="14" fill="#f8e3d2"/>
+      <circle cx="27" cy="27" r="5" fill="#fffaf0"/><circle cx="35" cy="26" r="5.5" fill="#fffaf0"/><circle cx="43" cy="27" r="5" fill="#fffaf0"/>
+      <circle cx="30" cy="38" r="1.8" fill="#3a3340"/><circle cx="40" cy="38" r="1.8" fill="#3a3340"/>
+      <circle cx="26" cy="43" r="2.6" fill="#f6a8a0" opacity=".8"/><circle cx="44" cy="43" r="2.6" fill="#f6a8a0" opacity=".8"/>
+      <path d="M32 43q3 3 6 0" stroke="#3a3340" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <path d="M22 22h26l-3-10H25z" fill="#24325c"/><rect x="19" y="20" width="32" height="5" rx="2" fill="#f6b24e"/>
+    </svg>
+    <p class="eyebrow">JR 큐슈 신년 이벤트</p>
+    <h1><span>2027</span>신년 운세 열차</h1>
+    <p class="lead">열차를 골라 새해 첫 여행을 떠나 보세요. 도착하면 역장이 올해의 운세를 뽑아 드립니다.</p>
+    <ol class="steps"><li>열차 선택</li><li>출발</li><li>운세 뽑기</li></ol>
+  </header>
+  <div class="again" id="again">
+    <p>오늘은 이미 운세를 뽑았어요. 뽑은 카드를 다시 볼 수 있습니다.</p>
+    <button type="button" class="btn" id="againBtn">오늘의 운세 다시 보기</button>
+  </div>
+  <ul class="trains" id="trainList"></ul>
+</section>
+
+<!-- 2. 주행과 오미쿠지 -->
+<style>
+.ride-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 12px}
+.ride-head h2{font-family:var(--display);font-weight:400;font-size:24px;margin:0}
+.ride-head span{font-size:13px;color:var(--gold);white-space:nowrap}
+.line{display:grid;grid-template-columns:auto 1fr auto 1fr auto;align-items:center;gap:6px;font-size:13px;margin:0 0 12px}
+.line i{height:3px;background:#3a4a7c;border-radius:2px;position:relative;overflow:hidden}
+.line i b{position:absolute;inset:0;background:var(--gold);transform:scaleX(0);transform-origin:left}
+.line .st{color:var(--mist)}.line .st.hit{color:var(--paper);font-weight:600}
+.scene{position:relative;height:230px;border-radius:16px;overflow:hidden;background:linear-gradient(#24325c 0%,#7a5a7c 45%,#e58c5a 72%,#f6c177 100%)}
+.sun{position:absolute;left:50%;bottom:58px;width:92px;height:92px;transform:translateX(-50%);border-radius:50%;background:#ffe3a3;box-shadow:0 0 50px 18px rgba(255,220,150,.45)}
+.far,.near,.rail{position:absolute;left:0;right:0;background-repeat:repeat-x;animation:slide linear infinite paused}
+.far{bottom:44px;height:120px;background-size:600px 120px;animation-duration:16s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='120' viewBox='0 0 600 120'%3E%3Cpath d='M0 120L0 80L80 30L160 85L250 20L340 90L430 40L520 88L600 80L600 120Z' fill='%23303c6b'/%3E%3C/svg%3E")}
+.near{bottom:30px;height:70px;background-size:600px 70px;animation-duration:6s;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='70' viewBox='0 0 600 70'%3E%3Cpath d='M0 70L0 40Q75 5 150 38T300 34T450 42T600 40L600 70Z' fill='%231b2648'/%3E%3C/svg%3E")}
+.rail{bottom:0;height:32px;background-color:#121a33;background-size:600px 32px;animation-duration:1.4s;background-image:repeating-linear-gradient(90deg,#3b4467 0 6px,transparent 6px 30px);background-position:0 12px;background-size:600px 8px;background-repeat:repeat-x}
+.rail::before{content:"";position:absolute;left:0;right:0;top:9px;height:3px;background:#8d96b8}
+@keyframes slide{to{background-position-x:-600px}}
+.scene.run .far,.scene.run .near,.scene.run .rail{animation-play-state:running}
+.car{position:absolute;left:50%;bottom:20px;width:290px;margin-left:-145px}
+.car svg{width:100%;height:auto;display:block}
+.car{transition:transform .9s ease-out}
+.scene.arrived .car{transform:translateX(-96px)}
+.master{position:absolute;right:12px;bottom:26px;width:62px;opacity:0;transform:translateY(8px);transition:opacity .5s .5s,transform .5s .5s}
+.master svg{width:100%;height:auto;display:block}
+.scene.arrived .master{opacity:1;transform:none}
+.scene.arrived .rail{background-color:#3a3f55}
+.scene.run .car{animation:bob .5s ease-in-out infinite alternate}
+@keyframes bob{to{transform:translateY(-2px)}}
+.sign{position:absolute;top:14px;left:14px;background:var(--paper);color:var(--ink);border-radius:8px;padding:6px 12px;font-weight:600;font-size:15px;border-bottom:4px solid var(--shu)}
+.sign small{display:block;font-weight:400;font-size:11px;color:#5a6282}
+.panel{margin-top:14px}
+.panel p{margin:0 0 12px;color:var(--mist);font-size:15px}
+.mikuji{display:none;text-align:center}
+.mikuji.on{display:block}
+.box{background:none;border:0;padding:0;width:150px;margin:6px auto 0;display:block;position:relative}
+.box svg{width:100%;height:auto;display:block;overflow:visible}
+.box.shake svg{animation:shake .14s linear infinite alternate}
+@keyframes shake{from{transform:rotate(-7deg)}to{transform:rotate(7deg)}}
+.box .stick{transition:transform .6s cubic-bezier(.2,1.4,.4,1)}
+.box.out .stick{transform:translateY(-58px)}
+</style>
+<section class="screen" id="s-ride">
+  <div class="ride-head"><h2 id="rideName"></h2><span id="rideTheme"></span></div>
+  <div class="line" aria-hidden="true">
+    <span class="st hit" id="st0"></span><i><b id="seg0"></b></i>
+    <span class="st" id="st1"></span><i><b id="seg1"></b></i>
+    <span class="st" id="st2"></span>
+  </div>
+  <div class="scene" id="scene">
+    <div class="sun"></div><div class="far"></div><div class="near"></div><div class="rail"></div>
+    <div class="car" id="car"></div>
+    <div class="master" aria-hidden="true"><svg viewBox="0 0 70 92">
+      <rect x="26" y="82" width="6" height="9" rx="2" fill="#d9b49a"/><rect x="38" y="82" width="6" height="9" rx="2" fill="#d9b49a"/>
+      <ellipse cx="35" cy="62" rx="22" ry="22" fill="#fffaf0"/>
+      <circle cx="16" cy="52" r="9" fill="#fffaf0"/><circle cx="54" cy="52" r="9" fill="#fffaf0"/>
+      <circle cx="18" cy="72" r="9" fill="#fffaf0"/><circle cx="52" cy="72" r="9" fill="#fffaf0"/>
+      <ellipse cx="18" cy="38" rx="6" ry="3.5" fill="#f5d8c3"/><ellipse cx="52" cy="38" rx="6" ry="3.5" fill="#f5d8c3"/>
+      <ellipse cx="35" cy="38" rx="14" ry="14" fill="#f8e3d2"/>
+      <circle cx="27" cy="27" r="5" fill="#fffaf0"/><circle cx="35" cy="26" r="5.5" fill="#fffaf0"/><circle cx="43" cy="27" r="5" fill="#fffaf0"/>
+      <circle cx="30" cy="38" r="1.8" fill="#3a3340"/><circle cx="40" cy="38" r="1.8" fill="#3a3340"/>
+      <circle cx="26" cy="43" r="2.6" fill="#f6a8a0" opacity=".8"/><circle cx="44" cy="43" r="2.6" fill="#f6a8a0" opacity=".8"/>
+      <path d="M32 43q3 3 6 0" stroke="#3a3340" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+      <path d="M22 22h26l-3-10H25z" fill="#24325c"/><rect x="19" y="20" width="32" height="5" rx="2" fill="#f6b24e"/>
+    </svg></div>
+    <div class="sign" id="sign" role="status" aria-live="polite"></div>
+  </div>
+  <div class="panel">
+    <div id="departBox" class="stack">
+      <p id="rideMsg">열차가 승강장에서 기다리고 있습니다.</p>
+      <button type="button" class="btn" id="departBtn">출발</button>
+      <button type="button" class="btn ghost" id="backBtn">다른 열차 고르기</button>
+    </div>
+    <div id="mikuji" class="mikuji">
+      <p id="mikujiMsg"></p>
+      <button type="button" class="box" id="box" aria-label="오미쿠지 통 흔들기">
+        <svg viewBox="0 0 150 190">
+          <g class="stick"><rect x="69" y="30" width="12" height="90" rx="3" fill="#e9d9b0" stroke="#b9a26a"/><rect x="69" y="30" width="12" height="16" rx="3" fill="#d5402b"/></g>
+          <path d="M30 60h90l10 112a8 8 0 0 1-8 9H28a8 8 0 0 1-8-9z" fill="#d5402b"/>
+          <path d="M30 60h90l2 18H28z" fill="#a82d1c"/>
+          <rect x="62" y="54" width="26" height="10" rx="5" fill="#16203f"/>
+          <rect x="55" y="92" width="40" height="72" rx="4" fill="#fbf6ea"/>
+          <text x="75" y="113" text-anchor="middle" font-size="17" font-weight="700" fill="#1b2440" font-family="serif">お</text>
+          <text x="75" y="132" text-anchor="middle" font-size="17" font-weight="700" fill="#1b2440" font-family="serif">み</text>
+          <text x="75" y="151" text-anchor="middle" font-size="17" font-weight="700" fill="#1b2440" font-family="serif">く</text>
+          <text x="75" y="161" text-anchor="middle" font-size="9" fill="#1b2440" font-family="serif">じ</text>
+        </svg>
+      </button>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 결과 카드 -->
+<style>
+.res-head h2{font-family:var(--display);font-weight:400;font-size:26px;margin:0 0 4px}
+.res-head p{margin:0 0 14px;color:var(--mist);font-size:15px}
+#cardImg{display:block;width:100%;height:auto;border-radius:12px;background:var(--paper);aspect-ratio:3/4}
+.fun{margin:12px 0 0;text-align:center;font-size:14px;color:#f6b24e}
+.hint{font-size:13px;color:var(--mist);margin:6px 0 14px;text-align:center}
+.how{margin:18px 0 0;padding:14px;border-radius:12px;background:var(--night-2);font-size:14px}
+.how b{color:var(--gold)}
+.how ol{margin:6px 0 0;padding-left:20px}
+</style>
+<section class="screen" id="s-result">
+  <div class="res-head">
+    <h2>올해의 운세가 나왔습니다</h2>
+    <p>아래 카드를 저장해서 블로그 댓글에 올리면 응모됩니다.</p>
+  </div>
+  <img id="cardImg" alt="">
+  <p class="fun">재미로 보는 운세예요. 마음에 드는 말만 골라 담아 가세요.</p>
+  <p class="hint" id="saveHint">저장 버튼이 동작하지 않으면 카드 이미지를 길게 눌러 저장하세요.</p>
+  <div class="stack">
+    <button type="button" class="btn" id="saveBtn">운세 카드 이미지 저장</button>
+    <button type="button" class="btn ghost" id="homeBtn">처음 화면으로</button>
+  </div>
+  <div class="how">
+    <b>응모 방법</b>
+    <ol><li>운세 카드 이미지를 저장합니다.</li><li>이벤트 포스트 댓글에 이미지를 올립니다. 한 사람당 한 번 응모할 수 있습니다.</li></ol>
+  </div>
+</section>
+
+</div>
+<script>
+// ---- 설정: 배포할 때 바꾸는 값 ----
+const STORE_KEY = 'jrk_omikuji_2027';
+const DAILY_LIMIT = false; // 테스트 중에는 false. 배포할 때 true로 바꾸면 하루 1회로 제한됩니다.
+
+const GRADES = [
+  {ko:'대길', jp:'大吉', w:15},
+  {ko:'중길', jp:'中吉', w:25},
+  {ko:'소길', jp:'小吉', w:25},
+  {ko:'길',   jp:'吉',   w:20},
+  {ko:'말길', jp:'末吉', w:15},
+];
+
+// 임시 데이터: 경유역, 럭키 아이템, 문구는 확정 전 예시입니다.
+const TRAINS = [
+  {id:'yufuin', name:'유후인노모리', from:'하카타', via:'히타', to:'유후인', theme:'힐링·건강운',
+   body:'#2e5e3e', lower:'#2e5e3e', stripe:'#d8b45a',
+   items:['유후인 롤케이크','온천 달걀','분고규 도시락'],
+   lines:['몸도 마음도 가장 가벼운 해. 미뤄 둔 온천 여행, 올해가 적기입니다.',
+          '꾸준한 휴식이 큰 힘이 됩니다. 계절마다 한 번, 숲길을 걸어 보세요.',
+          '작은 습관 하나가 컨디션을 바꿉니다. 아침 산책부터 시작해 보세요.',
+          '무리하지 않으면 무탈한 해. 쉬어 가는 날을 달력에 먼저 적어 두세요.',
+          '천천히 갈수록 멀리 갑니다. 하반기에 기운이 올라오니 서두르지 마세요.']},
+  {id:'ibusuki', name:'이부스키노 타마테바코', from:'가고시마추오', via:'기이레', to:'이부스키', theme:'행운·깜짝운',
+   body:'#f4f1ea', lower:'#1c1c1c', stripe:'#c9a24a',
+   items:['모래찜질 온천','이부타마 푸딩','가고시마 흑돼지'],
+   lines:['보물상자가 활짝 열리는 해. 뜻밖의 좋은 소식이 연달아 찾아옵니다.',
+          '기대하지 않은 곳에서 선물이 옵니다. 초대에는 일단 응해 보세요.',
+          '소소한 당첨운이 있습니다. 평소 안 하던 선택이 행운을 부릅니다.',
+          '행운은 준비한 사람의 몫. 미리 챙긴 것이 제때 빛을 봅니다.',
+          '상자는 늦게 열릴수록 값집니다. 연말에 웃을 일이 기다립니다.']},
+  {id:'atrain', name:'A열차로 가자', from:'구마모토', via:'우토', to:'미스미', theme:'연애·인연운',
+   body:'#20242c', lower:'#20242c', stripe:'#c9a24a',
+   items:['하이볼 한 잔','데코폰 주스','아마쿠사 해산물'],
+   lines:['마음이 통하는 사람과 같은 방향으로 달리는 해. 고백도 약속도 좋습니다.',
+          '가까운 사이가 한층 깊어집니다. 함께 떠나는 여행이 열쇠입니다.',
+          '가벼운 대화에서 인연이 시작됩니다. 먼저 건네는 인사가 좋습니다.',
+          '곁에 있는 사람을 돌아볼 때. 고맙다는 말을 아끼지 마세요.',
+          '인연은 환승역에서 기다립니다. 조급함만 내려놓으면 됩니다.']},
+  {id:'umisachi', name:'우미사치 야마사치', from:'미야자키', via:'아오시마', to:'난고', theme:'재물운',
+   body:'#f7f4ec', lower:'#b98a55', stripe:'#7a5630',
+   items:['치킨난반','망고 아이스크림','휴가나쓰 주스'],
+   lines:['바다와 산의 복이 함께 들어오는 해. 시작한 일이 넉넉한 결실을 맺습니다.',
+          '꾸준히 쌓은 것이 불어납니다. 큰 결정은 봄에 하면 좋습니다.',
+          '새는 곳만 막아도 넉넉해집니다. 작은 저축이 든든한 여비가 됩니다.',
+          '들어온 만큼 지키는 해. 계획한 지출은 아끼지 않아도 좋습니다.',
+          '씨앗을 뿌리는 해입니다. 지금 들인 공은 내년에 돌아옵니다.']},
+  {id:'futatsuboshi', name:'후타쓰보시 4047', from:'다케오온센', via:'히젠하마', to:'나가사키', theme:'만남·대인운',
+   body:'#f2efe6', lower:'#f2efe6', stripe:'#c9a24a',
+   items:['나가사키 카스텔라','나가사키 짬뽕','우레시노 녹차'],
+   lines:['귀인을 만나는 해. 새로운 자리에서 오래 갈 인연이 생깁니다.',
+          '주변의 도움이 큰 힘이 됩니다. 부탁도 감사도 솔직하게 전하세요.',
+          '오랜 친구에게서 반가운 연락이 옵니다. 먼저 안부를 물어도 좋습니다.',
+          '말보다 경청이 복을 부릅니다. 모임에서는 듣는 자리에 앉아 보세요.',
+          '혼자만의 시간이 관계를 단단하게 합니다. 천천히 넓혀 가세요.']},
+];
+
+
+// ---- 노선별 차창 풍경 (임시 그림). far는 600x120, near는 600x70 크기로 좌우가 이어지게 그립니다. ----
+const palm = (x,y,c) => `<path d='M${x} ${y}q-4 -22 3 -40' stroke='${c}' stroke-width='3' fill='none'/>` +
+  [-20,-13,-6,6,13,20].map(d => `<path d='M${x+3} ${y-40}q${d/2} -10 ${d} 5' stroke='${c}' stroke-width='3' fill='none' stroke-linecap='round'/>`).join('');
+const conifer = (x,y,hh,c) => `<path d='M${x} ${y-hh}l${hh*.28} ${hh}h-${hh*.56}z' fill='${c}'/>`;
+const house = (x,y) => `<path d='M${x-2} ${y}l10 -7l10 7z' fill='#3a4a7c'/><rect x='${x}' y='${y}' width='16' height='10' fill='#2c3a66'/><rect x='${x+6}' y='${y+3}' width='4' height='4' fill='#ffd98a'/>`;
+const SCENES = {
+  yufuin: { view:'유후다케와 삼나무 숲',
+    sky:'linear-gradient(#3a4f7a 0%,#b98a86 50%,#f3c98b 100%)', sun:'left:50%;bottom:70px',
+    far:`<path d='M0 120V92L90 74L170 88L260 70L340 90L430 76L520 90L600 92V120Z' fill='#6f8a86'/>
+         <path d='M0 120V96L110 92L196 40L226 54L258 34L330 92L470 86L600 96V120Z' fill='#3d5a4c'/>`,
+    near:`<path d='M0 70V46Q150 34 300 44T600 46V70Z' fill='#1c3526'/>` +
+         [...Array(12)].map((_,i) => conifer(22+i*48, 50, [36,26,42,30][i%4], '#14261a')).join('') },
+  ibusuki: { view:'긴코만 너머 사쿠라지마와 야자수',
+    sky:'linear-gradient(#4f9ad0 0%,#bfe3f0 65%,#f6e6bc 100%)', sun:'left:78%;bottom:150px;width:54px;height:54px;background:#fff;box-shadow:0 0 40px 14px rgba(255,255,255,.6)',
+    far:`<circle cx='262' cy='24' r='9' fill='#f2ece6' opacity='.85'/><circle cx='278' cy='13' r='12' fill='#f2ece6' opacity='.75'/><circle cx='300' cy='8' r='14' fill='#f2ece6' opacity='.6'/>
+         <path d='M140 86L228 36Q243 30 256 36L272 32L360 86Z' fill='#56607e'/>
+         <path d='M440 86L486 50L532 86Z' fill='#6f86a0'/>
+         <rect y='84' width='600' height='36' fill='#2f7fae'/><path d='M40 96h60M220 104h80M400 94h70' stroke='#8fc6e4' stroke-width='2'/>`,
+    near:`<path d='M0 70V50Q150 44 300 50T600 50V70Z' fill='#d2b97f'/>` + [60,170,250,400,520].map(x => palm(x,54,'#1f3a2b')).join('') },
+  atrain: { view:'노을 지는 아리아케해와 운젠',
+    sky:'linear-gradient(#2b2a4c 0%,#8a4f6a 45%,#f2a65a 80%,#ffd08a 100%)', sun:'left:30%;bottom:78px;background:#ffb36b;box-shadow:0 0 50px 18px rgba(255,160,90,.5)',
+    far:`<path d='M300 76L372 50L404 58L438 44L520 76Z' fill='#3a2f52'/>
+         <rect y='74' width='600' height='46' fill='#7a557a'/>
+         <path d='M60 86h120M150 98h160M360 90h110M430 104h90' stroke='#f2a65a' stroke-width='2' opacity='.7'/>`,
+    near:`<path d='M0 70V54Q150 50 300 54T600 54V70Z' fill='#241d33'/>
+          <path d='M70 54v-16M84 54v-19M98 54v-15M112 54v-18M126 54v-16M450 54v-17M464 54v-14M478 54v-18M492 54v-16' stroke='#241d33' stroke-width='2'/>
+          <path d='M280 50h46l-7 8h-32z' fill='#241d33'/><path d='M302 50v-16l12 12' stroke='#241d33' stroke-width='2' fill='none'/>` },
+  umisachi: { view:'니치난 해안과 도깨비 빨래판 바위',
+    sky:'linear-gradient(#3a88cc 0%,#9fd4ee 70%,#e9f6f0 100%)', sun:'left:20%;bottom:150px;width:54px;height:54px;background:#fff;box-shadow:0 0 40px 14px rgba(255,255,255,.6)',
+    far:`<rect y='62' width='600' height='58' fill='#1f7fb0'/>
+         <path d='M370 62Q430 38 490 62Z' fill='#2f6a4a'/>
+         <path d='M30 76h90M200 88h120M420 80h80M100 100h140M380 104h100' stroke='#bfe6f5' stroke-width='2' opacity='.8'/>`,
+    near:`<rect y='48' width='600' height='22' fill='#7a6650'/>` +
+         `<path d='${[...Array(40)].map((_,i) => `M${i*15} 48l10 22`).join('')}' stroke='#54463a' stroke-width='3'/>` +
+         [90,300,470].map(x => palm(x,50,'#1f3a2b')).join('') },
+  futatsuboshi: { view:'섬이 떠 있는 바다와 나가사키 언덕 마을',
+    sky:'linear-gradient(#27375f 0%,#6a6f9a 55%,#f0b98a 100%)', sun:'left:68%;bottom:66px',
+    far:`<path d='M30 82Q80 58 130 82Z' fill='#2a3a5c'/><path d='M200 82Q262 50 330 82Z' fill='#33456c'/><path d='M420 82Q452 66 484 82Z' fill='#2a3a5c'/>
+         <rect y='80' width='600' height='40' fill='#3a5578'/>
+         <path d='M350 92h34l-5 7h-24z' fill='#16203f'/><rect x='362' y='85' width='8' height='7' fill='#16203f'/>
+         <path d='M60 94h80M240 104h100M450 96h90' stroke='#f0b98a' stroke-width='2' opacity='.5'/>`,
+    near:`<path d='M0 70V44Q100 20 200 40T400 36T600 44V70Z' fill='#1b2648'/>` +
+         [[30,46],[66,38],[104,34],[146,36],[188,44],[236,46],[284,42],[326,40],[368,40],[416,44],[462,40],[506,40],[548,46]].map(([x,y]) => house(x,y)).join('') },
+};
+const bgUri = (hh, body) => `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='600' height='${hh}' viewBox='0 0 600 ${hh}'>${body}</svg>`)}")`;
+function paintScene(t){
+  const sc = SCENES[t.id], el = $('scene');
+  el.style.background = sc.sky;
+  el.querySelector('.sun').style.cssText = sc.sun;
+  el.querySelector('.far').style.backgroundImage = bgUri(120, sc.far);
+  el.querySelector('.near').style.backgroundImage = bgUri(70, sc.near);
+}
+
+const RIDE_MS = 7000;
+const $ = id => document.getElementById(id);
+const byId = id => TRAINS.find(t => t.id === id);
+let current = null, riding = false;
+
+// 임시 열차 그림: 일러스트가 나오면 이 함수 대신 이미지 파일을 쓰면 됩니다.
+function trainSVG(t){
+  const win = '#cfe3f2';
+  const car = x => `
+    <rect x="${x}" y="14" width="146" height="50" rx="9" fill="${t.body}"/>
+    <rect x="${x}" y="42" width="146" height="22" rx="0" fill="${t.lower}"/>
+    <rect x="${x}" y="40" width="146" height="3" fill="${t.stripe}"/>
+    ${[0,1,2,3].map(i=>`<rect x="${x+12+i*32}" y="22" width="24" height="14" rx="3" fill="${win}"/>`).join('')}
+    <circle cx="${x+30}" cy="68" r="8" fill="#2a2d36"/><circle cx="${x+116}" cy="68" r="8" fill="#2a2d36"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 80" role="img" aria-label="${t.name} 임시 그림">
+    ${car(4)}
+    <path d="M158 14h118q34 4 40 36v14H158z" fill="${t.body}"/>
+    <path d="M158 42h158v22H158z" fill="${t.lower}"/>
+    <rect x="158" y="40" width="158" height="3" fill="${t.stripe}"/>
+    ${[0,1,2].map(i=>`<rect x="${170+i*32}" y="22" width="24" height="14" rx="3" fill="${win}"/>`).join('')}
+    <path d="M270 22h10q18 3 24 14h-34z" fill="${win}"/>
+    <circle cx="188" cy="68" r="8" fill="#2a2d36"/><circle cx="282" cy="68" r="8" fill="#2a2d36"/>
+    <rect x="0" y="60" width="320" height="2" fill="${t.stripe}" opacity=".5"/>
+  </svg>`;
+}
+
+function today(){ return new Date(Date.now() + 9*3600e3).toISOString().slice(0,10); } // 한국 시간 기준 날짜
+function loadSaved(){
+  if(!DAILY_LIMIT) return null;
+  try{ const s = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); return s && s.date === today() && byId(s.train) ? s : null; }
+  catch(e){ return null; }
+}
+function save(r){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(r)); }catch(e){} }
+
+function show(id){
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id));
+  window.scrollTo(0,0);
+}
+
+function renderSelect(){
+  const saved = loadSaved();
+  $('again').classList.toggle('on', !!saved);
+  $('trainList').innerHTML = TRAINS.map(t => `<li><button type="button" class="ticket" data-id="${t.id}" ${saved?'disabled':''}>
+    <span><span class="t-name">${t.name}</span><br><span class="t-route">${t.from} → ${t.to}</span><span class="t-theme">${t.theme}</span></span>
+    ${trainSVG(t)}</button></li>`).join('');
+}
+
+function openRide(t){
+  current = t; riding = false;
+  $('rideName').textContent = t.name; $('rideTheme').textContent = t.theme;
+  $('st0').textContent = t.from; $('st1').textContent = t.via; $('st2').textContent = t.to;
+  ['st1','st2'].forEach(i => $(i).classList.remove('hit'));
+  ['seg0','seg1'].forEach(i => { $(i).style.transition = 'none'; $(i).style.transform = 'scaleX(0)'; });
+  $('car').innerHTML = trainSVG(t); paintScene(t);
+  $('sign').innerHTML = `${t.from}역<small>출발 대기</small>`;
+  $('scene').classList.remove('run','arrived');
+  $('departBox').style.display = ''; $('departBtn').disabled = false;
+  $('rideMsg').textContent = '새해 첫 여행을 떠날 열차가 승강장에서 기다리고 있습니다.';
+  $('mikuji').classList.remove('on'); $('box').classList.remove('shake','out'); $('box').disabled = false;
+  show('s-ride');
+}
+
+function depart(){
+  if(riding || !current) return;
+  if(loadSaved()){ renderSelect(); show('s-select'); return; }
+  riding = true;
+  const t = current, half = RIDE_MS/2;
+  $('departBtn').disabled = true; $('backBtn').style.display = 'none';
+  $('rideMsg').textContent = `${t.to}(으)로 달리는 중입니다.`;
+  $('scene').classList.add('run');
+  $('sign').innerHTML = `${t.from}역 출발<small>다음 역 ${t.via}</small>`;
+  requestAnimationFrame(() => { $('seg0').style.transition = `transform ${half}ms linear`; $('seg0').style.transform = 'scaleX(1)'; });
+  setTimeout(() => {
+    $('st1').classList.add('hit');
+    $('sign').innerHTML = `${t.via}역 통과<small>다음 역 ${t.to}</small>`;
+    $('seg1').style.transition = `transform ${half}ms linear`; $('seg1').style.transform = 'scaleX(1)';
+  }, half);
+  setTimeout(() => {
+    $('st2').classList.add('hit');
+    $('scene').classList.remove('run'); $('scene').classList.add('arrived');
+    $('mikujiMsg').innerHTML = `${t.to}역에 도착했습니다.<br>역장이 도착 기념 오미쿠지 통을 내밀었어요.<br>통을 눌러 흔들어 주세요.`;
+    $('sign').innerHTML = `${t.to}역<small>도착</small>`;
+    $('departBox').style.display = 'none'; $('backBtn').style.display = '';
+    $('mikuji').classList.add('on');
+    riding = false;
+  }, RIDE_MS);
+}
+
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function draw(t){
+  const total = GRADES.reduce((a,g) => a+g.w, 0);
+  let r = Math.random()*total, g = 0;
+  while(g < GRADES.length-1 && (r -= GRADES[g].w) >= 0) g++;
+  return {date:today(), train:t.id, grade:g, station:pick([t.from,t.via,t.to]), item:pick(t.items), month:2+Math.floor(Math.random()*11)};
+}
+
+function shakeBox(){
+  const box = $('box');
+  if(box.disabled || !current) return;
+  box.disabled = true; box.classList.add('shake');
+  const res = loadSaved() || draw(current);
+  save(res);
+  setTimeout(() => { box.classList.remove('shake'); box.classList.add('out'); }, 1100);
+  setTimeout(() => showResult(res), 2100);
+}
+
+// ---- 결과 카드: 캔버스에 직접 그려 이미지로 만듭니다 ----
+function wrap(ctx, text, maxW){
+  const out = [];
+  for(const s of text.split(/(?<=[.!?])\s+/)){
+    if(ctx.measureText(s).width <= maxW){ out.push(s); continue; }
+    const words = s.split(' '); let best = 1, diff = Infinity;
+    for(let i = 1; i < words.length; i++){
+      const d = Math.abs(ctx.measureText(words.slice(0,i).join(' ')).width - ctx.measureText(words.slice(i).join(' ')).width);
+      if(d < diff){ diff = d; best = i; }
+    }
+    out.push(words.slice(0,best).join(' '), words.slice(best).join(' '));
+  }
+  return out;
+}
+function svgImage(svg){
+  return new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null);
+    im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg.replace('<svg ', '<svg width="640" height="160" ')); });
+}
+async function makeCard(r){
+  const t = byId(r.train), g = GRADES[r.grade];
+  const allText = [t.name, t.from, t.to, t.theme, t.lines[r.grade], r.station, r.item, g.ko, 'JR 큐슈 신년 이벤트 2027 운세 열차 럭키 역 아이템 여행하기 좋은 달 월 발권 재미로 보는 신년 운세입니다 0123456789'].join(' ');
+  try{ await Promise.all([document.fonts.load('400 40px "Black Han Sans"', allText),
+    ...[400,500,600].map(w => document.fonts.load(`${w} 30px "IBM Plex Sans KR"`, allText))]); }catch(e){}
+  const W = 900, H = 1200, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  const D = '"Black Han Sans", "IBM Plex Sans KR", sans-serif', B = '"IBM Plex Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif';
+  x.fillStyle = '#fbf6ea'; x.fillRect(0,0,W,H);
+  x.strokeStyle = '#d5402b'; x.lineWidth = 10; x.strokeRect(29,29,W-58,H-58);
+  x.strokeStyle = '#c9a24a'; x.lineWidth = 2; x.strokeRect(48,48,W-96,H-96);
+  x.textAlign = 'center';
+  x.fillStyle = '#c9a24a'; x.font = `500 26px ${B}`; x.fillText('J R   큐 슈   신 년   이 벤 트', W/2, 118);
+  x.fillStyle = '#1b2440'; x.font = `400 54px ${D}`; x.fillText('2027 신년 운세 열차', W/2, 190);
+  x.fillStyle = '#16203f'; x.fillRect(90,228,W-180,210);
+  const im = await svgImage(trainSVG(t)); if(im) x.drawImage(im, 170, 262, 560, 140);
+  x.fillStyle = '#1b2440'; x.font = `400 36px ${D}`; x.fillText(t.name, W/2, 500);
+  x.fillStyle = '#5a6282'; x.font = `400 26px ${B}`; x.fillText(`${t.from}  →  ${t.to}`, W/2, 542);
+  x.fillStyle = '#d5402b'; x.font = `400 170px ${D}`; x.fillText(g.ko, W/2, 730);
+  x.font = `400 40px ${D}`; x.fillText(g.jp, W/2, 790);
+  x.font = `600 28px ${B}`;
+  const tw = x.measureText(t.theme).width + 48;
+  x.strokeStyle = '#d5402b'; x.lineWidth = 2; x.beginPath(); x.roundRect(W/2 - tw/2, 818, tw, 46, 23); x.stroke();
+  x.fillText(t.theme, W/2, 851);
+  x.fillStyle = '#1b2440'; x.font = `500 30px ${B}`;
+  wrap(x, t.lines[r.grade], W-200).forEach((ln,i) => x.fillText(ln, W/2, 918 + i*44));
+  x.strokeStyle = '#c9a24a'; x.lineWidth = 1; x.beginPath(); x.moveTo(120,1020); x.lineTo(W-120,1020); x.stroke();
+  const cols = [['럭키 역', r.station+'역'], ['럭키 아이템', r.item], ['여행하기 좋은 달', r.month+'월']];
+  cols.forEach(([k,v],i) => { const cx = 190 + i*260;
+    x.fillStyle = '#5a6282'; x.font = `400 22px ${B}`; x.fillText(k, cx, 1062);
+    x.fillStyle = '#1b2440'; x.font = `600 26px ${B}`; x.fillText(v, cx, 1100); });
+  x.fillStyle = '#8a8fa6'; x.font = `400 20px ${B}`; x.fillText(`${r.date} 발권 · 재미로 보는 신년 운세입니다`, W/2, 1146);
+  return c.toDataURL('image/png');
+}
+
+let cardUrl = '';
+async function showResult(r){
+  const t = byId(r.train), g = GRADES[r.grade];
+  show('s-result');
+  cardUrl = await makeCard(r);
+  $('cardImg').src = cardUrl;
+  $('cardImg').alt = `${t.name} 운세 카드. ${g.ko}. ${t.theme}. ${t.lines[r.grade]} 럭키 역 ${r.station}역, 럭키 아이템 ${r.item}, 여행하기 좋은 달 ${r.month}월.`;
+}
+function saveCard(){
+  if(!cardUrl) return;
+  try{ const a = document.createElement('a'); a.href = cardUrl; a.download = 'jr-kyushu-omikuji-2027.png'; document.body.appendChild(a); a.click(); a.remove(); }catch(e){}
+  $('saveHint').textContent = '저장되지 않았다면 카드 이미지를 길게 눌러(PC는 오른쪽 클릭) 저장하세요.';
+}
+
+// ---- 이벤트 연결 ----
+$('trainList').addEventListener('click', e => { const b = e.target.closest('.ticket'); if(b && !b.disabled) openRide(byId(b.dataset.id)); });
+$('departBtn').addEventListener('click', depart);
+$('backBtn').addEventListener('click', () => { if(!riding){ renderSelect(); show('s-select'); } });
+$('box').addEventListener('click', shakeBox);
+$('saveBtn').addEventListener('click', saveCard);
+$('homeBtn').addEventListener('click', () => { renderSelect(); show('s-select'); });
+$('againBtn').addEventListener('click', () => { const s = loadSaved(); if(s) showResult(s); });
+$('resetBtn').addEventListener('click', () => { try{ localStorage.removeItem(STORE_KEY); }catch(e){} renderSelect(); show('s-select'); });
+
+// 블로그에서 열차를 골라 들어온 경우: ?train=yufuin 또는 #yufuin
+function start(d){
+  renderSelect();
+  const q = new URLSearchParams(location.search).get('train') || location.hash.replace('#','') || (d && d.train);
+  const t = q && byId(q);
+  if(t && !loadSaved()) openRide(t);
+}
+window.claude?.hot?.snapshot(() => ({train: current && document.getElementById('s-ride').classList.contains('on') ? current.id : null}));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+</script>
+</body>
+</html>
